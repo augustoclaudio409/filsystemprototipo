@@ -1,0 +1,49 @@
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+
+export type Product = {
+  id: string;
+  nome: string;
+  custo: number;
+  margemDesejadaPct: number;
+  impostosPct: number;
+  comissaoPct: number;
+  fretePct: number;
+  gatewayPct: number;
+};
+
+type PricingStore = {
+  products: Product[];
+  condicoesPagamento: string;
+  add: (p: Omit<Product, "id">) => void;
+  update: (id: string, patch: Partial<Product>) => void;
+  remove: (id: string) => void;
+  setCondicoes: (txt: string) => void;
+};
+
+export const usePricing = create<PricingStore>()(
+  persist(
+    (set) => ({
+      products: [
+        {
+          id: "p1",
+          nome: "Produto exemplo",
+          custo: 80,
+          margemDesejadaPct: 0.3,
+          impostosPct: 0.1,
+          comissaoPct: 0.05,
+          fretePct: 0.03,
+          gatewayPct: 0.02,
+        },
+      ],
+      condicoesPagamento:
+        "Você pode pagar no cartão em até 3x sem juros ou com 5% de desconto no Pix.\nQual forma fica melhor pra você?",
+      add: (p) => set((s) => ({ products: [{ ...p, id: crypto.randomUUID() }, ...s.products] })),
+      update: (id, patch) =>
+        set((s) => ({ products: s.products.map((p) => (p.id === id ? { ...p, ...patch } : p)) })),
+      remove: (id) => set((s) => ({ products: s.products.filter((p) => p.id !== id) })),
+      setCondicoes: (txt) => set({ condicoesPagamento: txt }),
+    }),
+    { name: "fil-pricing" },
+  ),
+);

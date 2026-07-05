@@ -1,0 +1,54 @@
+# Plano: Geolocalização + remoção de Planejamento
+
+## 1. Remover aba Planejamento
+
+- Deletar `src/routes/_app.planejamento.tsx`.
+- Remover o item "Planejamento" do array `main` em `src/components/AppSidebar.tsx`.
+- `routeTree.gen.ts` é regenerado automaticamente pelo plugin do TanStack — não editar à mão.
+
+## 2. Nova aba "Geolocalização"
+
+### Rota
+
+- Criar `src/routes/_app.geolocalizacao.tsx` com `createFileRoute("/_app/geolocalizacao")`.
+- Adicionar entrada no `AppSidebar.tsx` com ícone `MapPin` (lucide-react), logo abaixo de "Meta SMART".
+
+### Store
+
+- Criar `src/stores/geo.ts` (Zustand + persist) com estado por UF:
+  - `{ uf: string; visitas: number; compras: number }[]` para os 27 estados.
+  - Seed com dados mock realistas (SP/RJ/MG no topo) para o visual já nascer preenchido.
+  - Ações: `setMetric(uf, campo, valor)` e `reset()`.
+
+### Mapa do Brasil (SVG choropleth)
+
+- Usar SVG estático dos 27 estados embutido como componente (`src/components/BrazilMap.tsx`) — sem dependências externas de mapa.
+- Fonte do path: SVG público IBGE-like já em domínio público; incluído inline no componente.
+- Props: `metric: "visitas" | "compras"`, `data: Record<UF, number>`, `onHover(uf)`. Qaundo clicar em cima do estado, todo o historico de compras por produto, por criativos estarão disponiveis para análise, assim como visitas 
+- Preenchimento por escala de cor baseada na paleta do sistema:
+  - `color-mix(in oklab, var(--primary) X%, var(--card))` onde X = 10..90 conforme rank.
+- Tooltip flutuante ao passar o mouse mostrando UF, visitas, compras e taxa de conversão.
+
+### Layout da página
+
+- Header: título "Geolocalização" + subtítulo curto.
+- Toggle no topo: `Visitas` | `Compras` (mesmo padrão do toggle em `_app.planejamento` para consistência visual antes de removê-lo).
+- Grid 2 colunas em `lg` (mapa 2/3, ranking 1/3), stack no mobile:
+  - **Esquerda**: `BrazilMap` dentro de card com borda suave e sombra discreta.
+  - **Direita**: Card "Ranking Top 10" — lista ordenada com barra de progresso horizontal (largura proporcional ao maior valor), UF, valor absoluto e % do total.
+- Linha inferior com 3 `KpiCard` reutilizados: Total de visitas, Total de compras, Conversão média (%).
+- Botão discreto "Editar dados" abre um `Sheet`/`Dialog` com tabela editável (UF, visitas, compras) usando `NumberInput` — para o usuário ajustar manualmente enquanto não há integração real.
+
+### Design
+
+- Segue o padrão atual: cards `rounded-xl border bg-card`, tabular numbers, laranja como acento em barras/hover, cinza chumbo no restante. Dark mode nativo (já é padrão do app).
+
+## 3. Verificação
+
+- Após build, abrir `/geolocalizacao` no preview, checar hover no mapa, toggle visitas/compras e ranking. Confirmar que `/planejamento` retorna 404 e desapareceu da sidebar.
+
+## Perguntas (opcional)
+
+Os dados iniciais devem ser mock estático, ou você já tem alguma fonte (CSV/planilha) de visitas por estado que queira importar? Posso deixar mock e adicionar importação depois.  
+  
+Resposta: os dados serão da fonte das prórprias coplataformas de anuncios assim que conectadas com pixels, tags, api

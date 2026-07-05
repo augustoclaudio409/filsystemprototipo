@@ -1,0 +1,117 @@
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+
+export type SmartProduct = {
+  id: string;
+  nome: string;
+  ticket: number;
+  margemPct: number; // 0..1
+};
+
+export type SmartChannel = {
+  id: string;
+  nome: string;
+  faturamento: number;
+  investimento: number;
+};
+
+export type SmartScenario = {
+  id: string;
+  nome: string;
+  clienteId?: string;
+  createdAt: string;
+
+  // Dados do cliente
+  faturamentoAtualAnual: number;
+  metaFaturamentoAnual: number;
+  metaFaturamentoMarketing6m: number;
+  taxaComercial: number; // 0..1
+  taxaRecompra: number; // 0..1
+  investimentoAtualMensal: number;
+  duracaoCicloMeses: number;
+
+  // Cenário atual
+  faturamentoMedioPeriodo: number;
+  mesesDoPeriodo: number;
+
+  // Funil taxas
+  taxaLeadMql: number; // default 0.5
+  taxaMqlSql: number; // default 0.5
+
+  produtos: SmartProduct[];
+  produtoFocoId: string;
+  canais: SmartChannel[];
+};
+
+type Store = {
+  scenarios: SmartScenario[];
+  activeId: string;
+  setActive: (id: string) => void;
+  update: (id: string, patch: Partial<SmartScenario>) => void;
+  add: (nome: string, from?: SmartScenario) => string;
+  remove: (id: string) => void;
+};
+
+const defaultProducts: SmartProduct[] = [
+  { id: "p1", nome: "Produto A", ticket: 350, margemPct: 0.4 },
+  { id: "p2", nome: "Produto B", ticket: 220, margemPct: 0.32 },
+];
+
+const defaultChannels: SmartChannel[] = [
+  { id: "c1", nome: "Meta Ads", faturamento: 8000, investimento: 900 },
+  { id: "c2", nome: "Google Ads", faturamento: 5000, investimento: 500 },
+  { id: "c3", nome: "Outras Redes", faturamento: 1500, investimento: 100 },
+];
+
+const seed = (): SmartScenario => ({
+  id: crypto.randomUUID(),
+  nome: "Cenário base",
+  createdAt: new Date().toISOString(),
+  faturamentoAtualAnual: 700000,
+  metaFaturamentoAnual: 1000000,
+  metaFaturamentoMarketing6m: 350000,
+  taxaComercial: 0.2,
+  taxaRecompra: 0.25,
+  investimentoAtualMensal: 1500,
+  duracaoCicloMeses: 6,
+  faturamentoMedioPeriodo: 42000,
+  mesesDoPeriodo: 3,
+  taxaLeadMql: 0.5,
+  taxaMqlSql: 0.5,
+  produtos: defaultProducts,
+  produtoFocoId: "p1",
+  canais: defaultChannels,
+});
+
+export const useSmart = create<Store>()(
+  persist(
+    (set) => {
+      const initial = seed();
+      return {
+        scenarios: [initial],
+        activeId: initial.id,
+        setActive: (id) => set({ activeId: id }),
+        update: (id, patch) =>
+          set((s) => ({ scenarios: s.scenarios.map((x) => (x.id === id ? { ...x, ...patch } : x)) })),
+        add: (nome, from) => {
+          const base = from ?? seed();
+          const created: SmartScenario = {
+            ...base,
+            id: crypto.randomUUID(),
+            nome,
+            createdAt: new Date().toISOString(),
+          };
+          set((s) => ({ scenarios: [created, ...s.scenarios], activeId: created.id }));
+          return created.id;
+        },
+        remove: (id) =>
+          set((s) => {
+            const list = s.scenarios.filter((x) => x.id !== id);
+            const safe = list.length ? list : [seed()];
+            return { scenarios: safe, activeId: safe[0].id };
+          }),
+      };
+    },
+    { name: "fil-smart" },
+  ),
+);

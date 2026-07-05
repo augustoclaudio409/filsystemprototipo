@@ -1,0 +1,127 @@
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+
+export type Stage = "novo" | "mql" | "orcamento" | "venda";
+
+export type OrcamentoItem = { produtoId: string; nome: string; preco: number; qtd: number };
+
+export type Orcamento = {
+  itens: OrcamentoItem[];
+  frete: number;
+  total: number;
+  enviadoEm?: string;
+};
+
+export type Lead = {
+  id: string;
+  nome: string;
+  empresa?: string;
+  telefone?: string;
+  origem?: string;
+  utm?: string; // utm_campaign or protocolo de atendimento
+  stage: Stage;
+  valor?: number;
+  criadoEm: string;
+  historico: { ts: string; texto: string }[];
+  orcamento?: Orcamento;
+};
+
+type CRMStore = {
+  leads: Lead[];
+  add: (l: Omit<Lead, "id" | "criadoEm" | "historico">) => void;
+  update: (id: string, patch: Partial<Lead>) => void;
+  remove: (id: string) => void;
+  moveStage: (id: string, stage: Stage) => void;
+  setOrcamento: (id: string, orc: Orcamento) => void;
+  logEvent: (id: string, texto: string) => void;
+};
+
+const seed: Lead[] = [
+  {
+    id: "l1",
+    nome: "Mariana Silva",
+    empresa: "Boutique Mari",
+    telefone: "5511988887777",
+    origem: "Instagram",
+    utm: "blackfriday_24",
+    stage: "novo",
+    criadoEm: new Date().toISOString(),
+    historico: [{ ts: new Date().toISOString(), texto: "Lead criado via formulário do site." }],
+  },
+  {
+    id: "l2",
+    nome: "João Pereira",
+    empresa: "JP Móveis",
+    telefone: "5511977776666",
+    origem: "WhatsApp",
+    utm: "PROTO-2025-0042",
+    stage: "mql",
+    criadoEm: new Date().toISOString(),
+    historico: [{ ts: new Date().toISOString(), texto: "Iniciou conversa pelo WhatsApp." }],
+  },
+];
+
+export const useCRM = create<CRMStore>()(
+  persist(
+    (set) => ({
+      leads: seed,
+      add: (l) =>
+        set((s) => ({
+          leads: [
+            {
+              ...l,
+              id: crypto.randomUUID(),
+              criadoEm: new Date().toISOString(),
+              historico: [{ ts: new Date().toISOString(), texto: `Lead criado em ${labelStage(l.stage)}.` }],
+            },
+            ...s.leads,
+          ],
+        })),
+      update: (id, patch) => set((s) => ({ leads: s.leads.map((l) => (l.id === id ? { ...l, ...patch } : l)) })),
+      remove: (id) => set((s) => ({ leads: s.leads.filter((l) => l.id !== id) })),
+      moveStage: (id, stage) =>
+        set((s) => ({
+          leads: s.leads.map((l) =>
+            l.id === id
+              ? {
+                  ...l,
+                  stage,
+                  historico: [
+                    ...l.historico,
+                    { ts: new Date().toISOString(), texto: `Movido para ${labelStage(stage)}.` },
+                  ],
+                }
+              : l,
+          ),
+        })),
+      setOrcamento: (id, orc) =>
+        set((s) => ({
+          leads: s.leads.map((l) =>
+            l.id === id
+              ? {
+                  ...l,
+                  orcamento: orc,
+                  valor: orc.total,
+                  stage: l.stage === "venda" ? l.stage : "orcamento",
+                  historico: [
+                    ...l.historico,
+                    { ts: new Date().toISOString(), texto: `Orçamento enviado: R$ ${orc.total.toFixed(2)}.` },
+                  ],
+                }
+              : l,
+          ),
+        })),
+      logEvent: (id, texto) =>
+        set((s) => ({
+          leads: s.leads.map((l) =>
+            l.id === id ? { ...l, historico: [...l.historico, { ts: new Date().toISOString(), texto }] } : l,
+          ),
+        })),
+    }),
+    { name: "fil-crm" },
+  ),
+);
+
+export function labelStage(s: Stage) {
+  return { novo: "Lead Novo", mql: "MQL", orcamento: "Orçamento", venda: "Venda Feita" }[s];
+}

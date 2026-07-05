@@ -1,0 +1,32 @@
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import type { DREInput } from "@/lib/finance";
+
+type DREStore = {
+  input: DREInput;
+  set: (patch: Partial<DREInput>) => void;
+  setCV: (patch: Partial<DREInput["cv"]>) => void;
+  setCF: (patch: Partial<DREInput["cf"]>) => void;
+  reset: () => void;
+};
+
+const defaults: DREInput = {
+  ticket: 1600,
+  cv: { frete: 48, imposto: 32, cmv: 608, comissao: 24, outros: 50, gatewayPct: 0.01 },
+  cf: { equipe: 3200, ferramentas: 500, aluguel: 1600, condominio: 0, luz: 500, telefone: 300, internet: 100, outros: 3300 },
+  cac: 120,
+  vendasMes: 20,
+};
+
+export const useDRE = create<DREStore>()(
+  persist(
+    (set) => ({
+      input: defaults,
+      set: (patch) => set((s) => ({ input: { ...s.input, ...patch } })),
+      setCV: (patch) => set((s) => ({ input: { ...s.input, cv: { ...s.input.cv, ...patch } } })),
+      setCF: (patch) => set((s) => ({ input: { ...s.input, cf: { ...s.input.cf, ...patch } } })),
+      reset: () => set({ input: defaults }),
+    }),
+    { name: "fil-dre" },
+  ),
+);

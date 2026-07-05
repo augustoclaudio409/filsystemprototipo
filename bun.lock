@@ -1,0 +1,93 @@
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+
+export type Message = { id: string; from: "me" | "them"; text: string; ts: string };
+
+export type Conversation = {
+  id: string;
+  nome: string;
+  telefone: string;
+  avatar?: string;
+  status?: string;
+  naoLidas: number;
+  messages: Message[];
+};
+
+type ChatStore = {
+  conversations: Conversation[];
+  selectedId: string | null;
+  select: (id: string) => void;
+  send: (id: string, text: string) => void;
+  receive: (id: string, text: string) => void;
+};
+
+const now = () => new Date().toISOString();
+
+const seed: Conversation[] = [
+  {
+    id: "c1",
+    nome: "Mariana Silva",
+    telefone: "+55 11 98888-7777",
+    status: "online",
+    naoLidas: 2,
+    messages: [
+      { id: "m1", from: "them", text: "Oi! Vi o anúncio de vocês 😊", ts: now() },
+      { id: "m2", from: "me", text: "Olá Mariana! Como posso ajudar?", ts: now() },
+      { id: "m3", from: "them", text: "Quero saber o preço do kit.", ts: now() },
+      { id: "m4", from: "them", text: "E se vocês entregam em SP.", ts: now() },
+    ],
+  },
+  {
+    id: "c2",
+    nome: "João Pereira",
+    telefone: "+55 11 97777-6666",
+    status: "visto há 5 min",
+    naoLidas: 0,
+    messages: [
+      { id: "m1", from: "them", text: "Bom dia, recebi o orçamento.", ts: now() },
+      { id: "m2", from: "me", text: "Bom dia João! Posso reservar a vaga?", ts: now() },
+    ],
+  },
+  {
+    id: "c3",
+    nome: "Ana Costa",
+    telefone: "+55 21 96666-5555",
+    naoLidas: 1,
+    messages: [{ id: "m1", from: "them", text: "Vocês têm desconto no Pix?", ts: now() }],
+  },
+];
+
+export const useChat = create<ChatStore>()(
+  persist(
+    (set) => ({
+      conversations: seed,
+      selectedId: "c1",
+      select: (id) =>
+        set((s) => ({
+          selectedId: id,
+          conversations: s.conversations.map((c) => (c.id === id ? { ...c, naoLidas: 0 } : c)),
+        })),
+      send: (id, text) =>
+        set((s) => ({
+          conversations: s.conversations.map((c) =>
+            c.id === id
+              ? { ...c, messages: [...c.messages, { id: crypto.randomUUID(), from: "me", text, ts: now() }] }
+              : c,
+          ),
+        })),
+      receive: (id, text) =>
+        set((s) => ({
+          conversations: s.conversations.map((c) =>
+            c.id === id
+              ? {
+                  ...c,
+                  naoLidas: s.selectedId === id ? 0 : c.naoLidas + 1,
+                  messages: [...c.messages, { id: crypto.randomUUID(), from: "them", text, ts: now() }],
+                }
+              : c,
+          ),
+        })),
+    }),
+    { name: "fil-chat" },
+  ),
+);

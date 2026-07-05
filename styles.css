@@ -1,0 +1,35 @@
+import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { AppSidebar } from "@/components/AppSidebar";
+
+export const Route = createFileRoute("/_app")({
+  component: AppLayout,
+});
+
+function AppLayout() {
+  return (
+    <SidebarProvider>
+      <div className="flex min-h-screen w-full bg-background">
+        <AppSidebar />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b bg-background/80 px-4 backdrop-blur-md">
+            <SidebarTrigger className="-ml-1" />
+            <div className="h-5 w-px bg-border" />
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <span className="hidden sm:inline">FIL SYSTEM · CRM & Finance</span>
+            </div>
+            <div className="ml-auto flex items-center gap-2">
+              <div className="hidden h-8 items-center gap-2 rounded-full border bg-card px-3 text-xs text-muted-foreground sm:flex">
+                <span className="h-1.5 w-1.5 rounded-full bg-success" />
+                Workspace pessoal
+              </div>
+            </div>
+          </header>
+          <main className="flex-1 min-w-0">
+            <Outlet />
+          </main>
+        </div>
+      </div>
+    </SidebarProvider>
+  );
+}
